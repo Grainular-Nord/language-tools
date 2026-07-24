@@ -1,0 +1,61 @@
+name: CI
+
+on:
+    pull_request:
+    push:
+        branches: [main]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+jobs:
+    verify:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: npm ci
+            - run: npm run format:check
+            - run: npm run lint
+            - run: npm run typecheck
+            - run: npm test
+            - run: npm run build
+
+    release-vscode:
+        needs: verify
+        if: github.event_name == 'push' && github.actor != 'github-actions[bot]'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: npm ci
+            - run: npm version patch --workspace=grainular-nord-vscode --no-git-tag-version
+            - run: npm run package --workspace=grainular-nord-vscode
+            - run: npx --no-install vsce publish --packagePath tools/vscode/grainular-nord-vscode-*.vsix
+              env:
+                  VSCE_PAT: ${{ secrets.VSCE_PAT }}
+            - name: Commit and tag release
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  VERSION="$(node -p \"require('./tools/vscode/package.json').version\")"
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git add package-lock.json tools/vscode/package.json
+                  git commit -m "chore(vscode): release v${VERSION}"
+                  git tag "vscode-v${VERSION}"
+                  git push origin HEAD:main "vscode-v${VERSION}"
