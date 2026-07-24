@@ -1,0 +1,22 @@
+{
+    "name": "@grainular/nord-language-tools",
+    "private": true,
+    "workspaces": [
+        "tools/*"
+    ],
+    "type": "module",
+    "scripts": {
+        "build": "npm run build --workspaces --if-present",
+        "format": "oxfmt . --write",
+        "format:check": "oxfmt . --check",
+        "lint": "oxlint .",
+        "test": "npm run test --workspaces --if-present",
+        "typecheck": "npm run typecheck --workspaces --if-present"
+    },
+    "devDependencies": {
+        "oxfmt": "^0.60.0",
+        "oxlint": "^1.75.0",
+        "typescript": "^7.0.2"
+    },
+    "packageManager": "npm@11.6.0"
+}

@@ -1,0 +1,81 @@
+{
+    "name": "grainular-nord-vscode",
+    "displayName": "Nord for VS Code",
+    "version": "1.0.0",
+    "description": "Focused VS Code language support for Nørd html templates.",
+    "categories": [
+        "Programming Languages"
+    ],
+    "keywords": [
+        "html",
+        "nord",
+        "nørd",
+        "tagged templates"
+    ],
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/Grainular-Nord/language-tools.git",
+        "directory": "tools/vscode"
+    },
+    "publisher": "iamsebastiandev",
+    "type": "module",
+    "main": "./dist/extension.cjs",
+    "scripts": {
+        "build": "tsdown",
+        "dev": "tsdown --watch",
+        "test": "vitest run",
+        "typecheck": "tsc --noEmit",
+        "package": "npm run build && npx vsce package --no-dependencies"
+    },
+    "devDependencies": {
+        "@types/bun": "^1.2.16",
+        "@types/vscode": "1.80.0",
+        "@vscode/vsce": "^3.9.1",
+        "tsdown": "^0.22.13",
+        "vitest": "^4.1.10"
+    },
+    "contributes": {
+        "commands": [
+            {
+                "command": "nord.toggleHtmlComment",
+                "title": "Nord: Toggle HTML Comment",
+                "category": "Nord"
+            }
+        ],
+        "keybindings": [
+            {
+                "command": "nord.toggleHtmlComment",
+                "key": "ctrl+/",
+                "mac": "cmd+/",
+                "when": "editorTextFocus && (editorLangId == javascript || editorLangId == javascriptreact || editorLangId == typescript || editorLangId == typescriptreact)"
+            }
+        ],
+        "grammars": [
+            {
+                "scopeName": "inline.html.nord",
+                "path": "./syntaxes/nord.tmLanguage.json",
+                "injectTo": [
+                    "source.ts",
+                    "source.tsx",
+                    "source.js",
+                    "source.jsx"
+                ],
+                "embeddedLanguages": {
+                    "text.html.basic": "html"
+                }
+            }
+        ]
+    },
+    "activationEvents": [
+        "onCommand:nord.toggleHtmlComment",
+        "onLanguage:javascript",
+        "onLanguage:javascriptreact",
+        "onLanguage:typescript",
+        "onLanguage:typescriptreact"
+    ],
+    "icon": "logo.png",
+    "engines": {
+        "vscode": "^1.80.0"
+    }
+}
