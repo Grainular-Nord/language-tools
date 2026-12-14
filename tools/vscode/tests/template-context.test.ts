@@ -82,4 +82,28 @@ describe('isInNordHtmlTemplate', () => {
         const source = 'html`\n${items.map(() => html`\n<li>item</li>\n`)}\n`';
         expect(getNordHtmlTemplateFoldingRanges(source)).toHaveLength(2);
     });
+
+    test.each([
+        "const quote = /'/; html`<p>¦</p>`;",
+        'const tick = /[/`]/g; html`<p>¦</p>`;',
+        'const test = (v) => /"/.test(v); html`<p>¦</p>`;',
+        "const half = total / 2; const s = 'a/b'; html`<p>¦</p>`;",
+        "const v = <p>don't</p>;\nhtml`<p>¦</p>`;",
+    ])('is not thrown off by %s', (source) => {
+        expect(classify(source)).toBe(true);
+    });
+
+    test.each([
+        "if (a) /'/.test(b); html`<p>¦</p>`;",
+        "function f() {} /'/.test(b); html`<p>¦</p>`;",
+        "i++ / 2; const s = 'q/r'; html`<p>¦</p>`;",
+        'const f = <T,>(x: Array<T>) => html`<p>¦</p>`;',
+        'html /* markup */ `<p>¦</p>`;',
+    ])('reads %s', (source) => {
+        expect(classify(source)).toBe(true);
+    });
+
+    test.each(['const v = html`<p>¦', 'const v = html`<p>${a}<b>¦'])('reads the unfinished %s', (source) => {
+        expect(classify(source)).toBe(true);
+    });
 });

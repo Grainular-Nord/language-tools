@@ -29,9 +29,10 @@
         "package": "npm run build && npx vsce package --no-dependencies"
     },
     "devDependencies": {
-        "@types/bun": "^1.2.16",
+        "@types/node": "^26.6.6",
         "@types/vscode": "1.80.0",
         "@vscode/vsce": "^3.9.1",
+        "js-tokens": "^10.0.2",
         "tsdown": "^0.22.13",
         "vitest": "^4.1.10"
     },
@@ -48,31 +49,58 @@
                 "command": "nord.toggleHtmlComment",
                 "key": "ctrl+/",
                 "mac": "cmd+/",
-                "when": "editorTextFocus && (editorLangId == javascript || editorLangId == javascriptreact || editorLangId == typescript || editorLangId == typescriptreact)"
+                "when": "editorTextFocus && (editorLangId == javascript || editorLangId == typescript || editorLangId == nord)"
             }
         ],
         "grammars": [
+            {
+                "language": "nord",
+                "scopeName": "source.nord",
+                "path": "./syntaxes/nord-file.tmLanguage.json"
+            },
             {
                 "scopeName": "inline.html.nord",
                 "path": "./syntaxes/nord.tmLanguage.json",
                 "injectTo": [
                     "source.ts",
-                    "source.tsx",
                     "source.js",
-                    "source.jsx"
+                    "source.nord"
                 ],
                 "embeddedLanguages": {
                     "text.html.basic": "html"
+                }
+            },
+            {
+                "scopeName": "inline.interpolation.nord",
+                "path": "./syntaxes/nord-interpolation.tmLanguage.json",
+                "injectTo": [
+                    "source.ts",
+                    "source.js",
+                    "source.nord"
+                ]
+            }
+        ],
+        "languages": [
+            {
+                "id": "nord",
+                "aliases": [
+                    "Nørd"
+                ],
+                "extensions": [
+                    ".nord"
+                ],
+                "configuration": "./language-configuration.json",
+                "icon": {
+                    "light": "./icons/nord-light.svg",
+                    "dark": "./icons/nord-dark.svg"
                 }
             }
         ]
     },
     "activationEvents": [
-        "onCommand:nord.toggleHtmlComment",
         "onLanguage:javascript",
-        "onLanguage:javascriptreact",
-        "onLanguage:typescript",
-        "onLanguage:typescriptreact"
+        "onLanguage:nord",
+        "onLanguage:typescript"
     ],
     "icon": "logo.png",
     "engines": {

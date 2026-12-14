@@ -20,6 +20,7 @@ npm run build
 
 ## Releases
 
-Every merge to `main` publishes a patch release of the VS Code extension to the
-Visual Studio Marketplace. Configure the repository's `VSCE_PAT` Actions secret
+Every merge to `main` that changes `tools/vscode` publishes a patch release of the VS Code extension to the
+Visual Studio Marketplace. If a release fails, run the CI workflow on `main`
+again. Configure the repository's `VSCE_PAT` Actions secret
 with a Visual Studio Marketplace publishing token before the first release.

@@ -2,12 +2,10 @@
 .gitignore
 .turbo/
 node_modules
-out/
 src/
 tests/
-docs/
 tsconfig.json
-tsup.config.ts
+*.config.ts
 coverage/
 *.vsix
 dist/*.map

@@ -1,0 +1,8 @@
+{
+    "scopeName": "source.nord",
+    "patterns": [
+        {
+            "include": "source.ts"
+        }
+    ]
+}
