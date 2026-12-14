@@ -2,7 +2,7 @@
     "compilerOptions": {
         // Environment setup & latest features
         "lib": ["ESNext"],
-        "types": ["bun", "vscode"],
+        "types": ["node", "vscode"],
         "target": "ESNext",
         "module": "ESNext",
         "moduleDetection": "force",
@@ -26,5 +26,5 @@
         "noUnusedParameters": true,
         "noPropertyAccessFromIndexSignature": false
     },
-    "include": ["src", "tests", "tsup.config.ts"]
+    "include": ["src", "tests", "tsdown.config.ts", "vitest.config.ts"]
 }

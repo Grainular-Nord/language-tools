@@ -1,0 +1,10 @@
+{
+    "name": "Nord interpolations in tags",
+    "scopeName": "inline.interpolation.nord",
+    "injectionSelector": "L:source.nord meta.tag -comment, L:source.ts meta.tag -comment, L:source.js meta.tag -comment",
+    "patterns": [
+        {
+            "include": "inline.html.nord#interpolation"
+        }
+    ]
+}

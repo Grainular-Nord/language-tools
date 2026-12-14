@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { CONTAINER_HTML_TAGS, VOID_HTML_TAGS } from './core/html-tags';
-import { isInNordHtmlTemplate } from './core/template-context';
+import { getMarkupContext } from './core/markup';
 
 const elementCompletions = [
     ...VOID_HTML_TAGS.map((tag) => {
@@ -23,12 +23,8 @@ export const provideCompletions = (
 ): vscode.ProviderResult<vscode.CompletionItem[]> => {
     const source = document.getText();
     const offset = document.offsetAt(position);
-    if (!isInNordHtmlTemplate(source, offset)) return undefined;
+    // Elements can only be opened where the `<` does not belong to anything else
+    if (source[offset - 1] !== '<' || getMarkupContext(source, offset - 1)?.state !== 'text') return undefined;
 
-    switch (source[offset - 1]) {
-        case '<':
-            return elementCompletions;
-        default:
-            return undefined;
-    }
+    return elementCompletions;
 };

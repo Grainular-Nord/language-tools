@@ -9,7 +9,6 @@ export default defineConfig({
     dts: false,
     clean: true,
     sourcemap: true,
-    splitting: false,
     treeshake: true,
     minify: false,
 });

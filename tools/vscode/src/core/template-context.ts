@@ -1,3 +1,5 @@
+import jsTokens from 'js-tokens';
+
 export type HtmlTemplateRange = {
     /** Inclusive offset of the first HTML character. */
     start: number;
@@ -7,153 +9,104 @@ export type HtmlTemplateRange = {
 
 export type HtmlTemplateFoldingRange = HtmlTemplateRange;
 
-type CodeFrame = {
-    kind: 'code';
-    interpolation: boolean;
-    braceDepth: number;
-};
-
-type TemplateFrame = {
-    kind: 'template';
-    tag: 'html' | 'plain';
-    contentStart: number;
+type OpenTemplate = {
+    html: boolean;
     templateStart: number;
-};
-
-type Frame = CodeFrame | TemplateFrame;
-
-const isIdentifierPart = (character: string | undefined) => character !== undefined && /[\w$]/u.test(character);
-
-const templateTagBefore = (source: string, backtick: number): TemplateFrame['tag'] => {
-    let end = backtick;
-    while (end > 0 && /\s/u.test(source[end - 1] ?? '')) end--;
-
-    let start = end;
-    while (start > 0 && isIdentifierPart(source[start - 1])) start--;
-
-    return source.slice(start, end) === 'html' ? 'html' : 'plain';
-};
-
-const addRange = (ranges: HtmlTemplateRange[], frame: TemplateFrame, end: number) => {
-    if (frame.tag === 'html' && frame.contentStart <= end) {
-        ranges.push({ start: frame.contentStart, end });
-    }
-};
-
-const skipQuotedString = (source: string, start: number, quote: "'" | '"') => {
-    let cursor = start + 1;
-    while (cursor < source.length) {
-        if (source[cursor] === '\\') {
-            cursor += 2;
-            continue;
-        }
-        if (source[cursor] === quote) return cursor + 1;
-        cursor++;
-    }
-    return cursor;
+    contentStart: number;
+    /** The literal parts of the template, without its interpolations */
+    segments: HtmlTemplateRange[];
 };
 
 /**
  * Finds every literal HTML segment in an `html` tagged template. JavaScript
  * interpolation bodies are excluded, while nested `html` templates get their
- * own ranges.
+ * own ranges. The tokenizer also accepts code which is still being typed.
  */
 const scanNordHtmlTemplates = (source: string) => {
     const ranges: HtmlTemplateRange[] = [];
     const foldingRanges: HtmlTemplateFoldingRange[] = [];
-    const frames: Frame[] = [{ kind: 'code', interpolation: false, braceDepth: 0 }];
-    let cursor = 0;
+    const templates: HtmlTemplateRange[][] = [];
+    /** Templates whose interpolation is being read, innermost last */
+    const open: OpenTemplate[] = [];
+    let previous = '';
+    let offset = 0;
 
-    while (cursor < source.length) {
-        const frame = frames.at(-1);
-        if (!frame) break;
+    const openTemplate = (): OpenTemplate => {
+        const html = previous === 'html';
+        const template = { html, templateStart: offset + 1, contentStart: offset + 1, segments: [] };
+        if (html) templates.push(template.segments);
+        return template;
+    };
 
-        if (frame.kind === 'template') {
-            const character = source[cursor];
+    const addSegment = (template: OpenTemplate, end: number) => {
+        if (!template.html || template.contentStart > end) return;
+        const range = { start: template.contentStart, end };
+        ranges.push(range);
+        template.segments.push(range);
+    };
 
-            if (character === '\\') {
-                cursor += 2;
-                continue;
+    /** Ends a template at a token which is its last one */
+    const closeTemplate = (template: OpenTemplate, tokenEnd: number, closed: boolean) => {
+        const end = closed ? tokenEnd - 1 : tokenEnd;
+        addSegment(template, end);
+        if (template.html && closed) foldingRanges.push({ start: template.templateStart, end });
+    };
+
+    for (const token of jsTokens(source)) {
+        const tokenEnd = offset + token.value.length;
+
+        switch (token.type) {
+            case 'NoSubstitutionTemplate':
+                closeTemplate(openTemplate(), tokenEnd, token.closed);
+                break;
+            case 'TemplateHead': {
+                const template = openTemplate();
+                addSegment(template, tokenEnd - 2);
+                open.push(template);
+                break;
             }
-            if (character === '`') {
-                addRange(ranges, frame, cursor);
-                if (frame.tag === 'html') foldingRanges.push({ start: frame.templateStart, end: cursor });
-                frames.pop();
-                cursor++;
-                continue;
+            case 'TemplateMiddle':
+            case 'TemplateTail': {
+                const template = open.at(-1);
+                if (!template) break;
+                template.contentStart = offset + 1;
+                if (token.type === 'TemplateMiddle') {
+                    addSegment(template, tokenEnd - 2);
+                } else {
+                    closeTemplate(template, tokenEnd, token.closed);
+                    open.pop();
+                }
+                break;
             }
-            if (character === '$' && source[cursor + 1] === '{') {
-                addRange(ranges, frame, cursor);
-                frames.push({ kind: 'code', interpolation: true, braceDepth: 0 });
-                cursor += 2;
-                continue;
-            }
-
-            cursor++;
-            continue;
         }
 
-        const character = source[cursor];
-        const next = source[cursor + 1];
-
-        if (character === "'" || character === '"') {
-            cursor = skipQuotedString(source, cursor, character);
-            continue;
-        }
-        if (character === '/' && next === '/') {
-            const newline = source.indexOf('\n', cursor + 2);
-            cursor = newline === -1 ? source.length : newline + 1;
-            continue;
-        }
-        if (character === '/' && next === '*') {
-            const close = source.indexOf('*/', cursor + 2);
-            cursor = close === -1 ? source.length : close + 2;
-            continue;
-        }
-        if (character === '`') {
-            frames.push({
-                kind: 'template',
-                tag: templateTagBefore(source, cursor),
-                contentStart: cursor + 1,
-                templateStart: cursor + 1,
-            });
-            cursor++;
-            continue;
-        }
-        if (frame.interpolation && character === '{') {
-            frame.braceDepth++;
-            cursor++;
-            continue;
-        }
-        if (frame.interpolation && character === '}') {
-            if (frame.braceDepth === 0) {
-                frames.pop();
-                const template = frames.at(-1);
-                if (template?.kind === 'template') template.contentStart = cursor + 1;
-            } else {
-                frame.braceDepth--;
-            }
-            cursor++;
-            continue;
-        }
-
-        cursor++;
+        if (!/WhiteSpace|LineTerminator|Comment/u.test(token.type)) previous = token.value;
+        offset = tokenEnd;
     }
-
-    const unterminatedTemplate = frames.at(-1);
-    if (unterminatedTemplate?.kind === 'template') addRange(ranges, unterminatedTemplate, source.length);
 
     const byPosition = (left: HtmlTemplateRange, right: HtmlTemplateRange) =>
         left.start - right.start || left.end - right.end;
-    return { ranges: ranges.sort(byPosition), foldingRanges: foldingRanges.sort(byPosition) };
+    return { ranges: ranges.sort(byPosition), foldingRanges: foldingRanges.sort(byPosition), templates };
+};
+
+/** One operation asks several questions about the same document, which is tokenized once */
+let analyzed: { source: string; result: ReturnType<typeof scanNordHtmlTemplates> } | undefined;
+const analyze = (source: string) => {
+    if (analyzed?.source !== source) analyzed = { source, result: scanNordHtmlTemplates(source) };
+    return analyzed.result;
 };
 
 export const getNordHtmlTemplateRanges = (source: string): HtmlTemplateRange[] => {
-    return scanNordHtmlTemplates(source).ranges;
+    return analyze(source).ranges;
 };
 
 export const getNordHtmlTemplateFoldingRanges = (source: string): HtmlTemplateFoldingRange[] => {
-    return scanNordHtmlTemplates(source).foldingRanges;
+    return analyze(source).foldingRanges;
+};
+
+/** The literal parts of every `html` template, grouped by the template they belong to. */
+export const getNordHtmlTemplates = (source: string): HtmlTemplateRange[][] => {
+    return analyze(source).templates;
 };
 
 export const isInNordHtmlTemplate = (source: string, offset: number): boolean => {
