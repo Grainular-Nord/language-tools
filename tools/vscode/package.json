@@ -1,7 +1,7 @@
 {
     "name": "grainular-nord-vscode",
     "displayName": "Nord for VS Code",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Focused VS Code language support for Nørd html templates.",
     "categories": [
         "Programming Languages"
